@@ -1,0 +1,7 @@
+{
+  "_说明": "Ultimind 网状脑图布局的可选覆盖文件：删掉某字段即用内置默认值，留空则使用默认布局参数。",
+  "gamma": 1.0,
+  "entry": null,
+  "groups": null,
+  "clusterNames": {}
+}

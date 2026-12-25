@@ -1,0 +1,11 @@
+# 本地环境与数据
+.env
+.venv/
+data/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.log
+# e2e 脚本产物（截图与日志可按需重跑生成）
+tests/e2e/shots/
+tests/e2e/logs/

@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ultimind · 概念网络</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f4e8f'/%3E%3Cpath d='M16 6l9 10-9 10-9-10z' fill='none' stroke='%23fff' stroke-width='2.2'/%3E%3Ccircle cx='16' cy='16' r='2.6' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <span class="brand-name">Ultimind</span>
+    <span class="brand-ver" title="版本">V1.0</span>
+    <span class="brand-sub">概念网络 · 多脑图知识库</span>
+  </div>
+  <div class="topbar-right">
+    <span id="edit-badge" class="badge edit hidden" title="按 E 退出编辑模式">编辑模式 · E 退出</span>
+    <span id="mode-badge" class="badge hidden"></span>
+    <span id="model-badge" class="badge ghost hidden"></span>
+    <button id="btn-settings" class="icon-btn gear-btn" type="button" title="设置（模型）" aria-label="设置模型">⚙</button>
+  </div>
+</header>
+<div id="config-banner" class="banner hidden"></div>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="side-tabs" id="side-tabs" role="tablist" aria-label="侧栏视图">
+      <button class="side-tab active" type="button" role="tab" data-side-tab="maps" aria-selected="true">我的脑图</button>
+    </div>
+
+    <div id="side-maps-pane" class="side-pane">
+      <div class="side-head">
+        <h2 class="side-title">我的脑图</h2>
+        <div class="side-head-actions">
+          <button id="btn-new-folder" class="btn small ghost" type="button" title="新建文件夹">＋ 文件夹</button>
+          <button id="btn-new-map" class="btn small primary" type="button" title="新建脑图">＋ 脑图</button>
+        </div>
+      </div>
+      <div class="tree-wrap">
+        <ul id="tree-root" class="tree"></ul>
+        <div id="tree-empty" class="side-empty hidden">还没有脑图。导入一份资料，AI 会把它整理成第一张脑图；也可以先新建文件夹（数学、化学、物理……）再往里放。</div>
+      </div>
+    </div>
+
+    <div class="side-doclib">
+      <button id="btn-doclib" class="doclib-btn" type="button" title="打开文档库：查看已入库与未入库的资料">
+        <span class="doclib-icon" aria-hidden="true">▤</span>
+        <span class="doclib-label">文档库</span>
+        <span id="doclib-count" class="doclib-count">0</span>
+      </button>
+    </div>
+
+    <div id="group-panel" class="group-panel hidden">
+      <div class="side-head">
+        <h3 class="side-title">分组（编辑模式）</h3>
+        <button id="group-new" class="btn small ghost" type="button" title="新建空分组">＋ 分组</button>
+      </div>
+      <ul id="group-list" class="group-list"></ul>
+      <p class="hint">分组可在右侧概念编辑里放入或移出概念。</p>
+    </div>
+
+    <div class="legend">
+      <h3 class="side-title">关系类型</h3>
+      <ul id="legend-list" class="legend-list"></ul>
+      <p class="hint">点击图例可隐藏或显示对应类型的关系</p>
+    </div>
+  </aside>
+
+  <main class="stage">
+    <div id="cy" aria-label="概念网络画布"></div>
+
+    <div id="empty-state" class="empty hidden">
+      <div class="empty-card">
+        <div class="empty-kicker" id="empty-kicker">开始</div>
+        <h2 id="empty-title">把一份资料，读成一张网</h2>
+        <p id="empty-text">导入文档后，Ultimind 会抽取其中的概念与关系，整理成一张可编辑的脑图。你可以按学科建文件夹、一张课一张图，也可以把多份资料合并到同一张图里。</p>
+        <div class="empty-actions">
+          <button id="empty-import" class="btn primary" type="button">导入第一份资料</button>
+          <button id="empty-newmap" class="btn ghost" type="button">新建脑图</button>
+          <button id="empty-sample" class="btn ghost" type="button">用示例文档试试</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="graph-bar" class="graph-bar hidden">
+      <div class="search-box" role="search">
+        <svg class="search-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M13 13l4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <input id="graph-search" class="search-input" type="text" placeholder="搜索概念…" autocomplete="off" spellcheck="false" aria-label="搜索概念" aria-controls="search-results">
+        <kbd class="search-kbd" aria-hidden="true">/</kbd>
+        <button id="search-clear" class="search-clear hidden" type="button" aria-label="清空搜索">×</button>
+        <ul id="search-results" class="search-results hidden" role="listbox" aria-label="搜索结果"></ul>
+      </div>
+      <span id="graph-stats" class="graph-stats"></span>
+      <div class="bar-actions">
+        <button id="btn-undo" class="tool-btn" type="button" title="撤销（Ctrl+Z）" disabled>↶ 撤销</button>
+        <button id="btn-redo" class="tool-btn" type="button" title="重做（Ctrl+Y）" disabled>↷ 重做</button>
+        <button id="btn-edit-toggle" class="tool-btn edit-toggle" type="button" title="进入/退出编辑模式（E）">✎ 编辑</button>
+      </div>
+    </div>
+
+    <div id="degrade-banner" class="banner hidden" role="status"></div>
+    <div id="nav-banner" class="banner nav-banner hidden" role="status">
+      <span id="nav-banner-text"></span>
+      <span class="nav-banner-actions">
+        <button id="btn-exit-focus" class="link-btn hidden" type="button">退出聚焦</button>
+      </span>
+    </div>
+
+    <div id="edit-toolbar" class="edit-toolbar hidden">
+      <button id="edit-new-concept" class="tool-btn" type="button" title="新建概念">＋ 概念</button>
+      <button id="edit-new-relation" class="tool-btn" type="button" title="在两个概念之间新建关系">＋ 关系</button>
+      <span class="tool-sep"></span>
+      <span class="edit-hint">双击空白处在此新建概念 · 双击概念编辑 · Ctrl+Shift+C 复制同名节点 · Ctrl+V 粘贴 · Ctrl+Z/Y 撤销重做 · Del 删除</span>
+    </div>
+
+    <div id="cy-tip" class="cy-tip hidden" role="tooltip"></div>
+    <div id="canvas-tools" class="canvas-tools hidden">
+      <button id="btn-import" class="tool-btn accent" type="button" title="导入一份资料：可放入当前脑图，也可新建脑图或导入其他现有脑图">＋ 导入资料</button>
+      <span class="tool-sep"></span>
+      <button id="btn-ai" class="tool-btn ai-btn" type="button" title="AI 助手：向 AI 提问，或直接让 AI 修改这张脑图">✦ AI 助手</button>
+      <button id="btn-overview" class="tool-btn" type="button" title="打开脑图简介：资料贡献、导入记录、合并与删除">简介</button>
+      <button id="btn-merge" class="tool-btn" type="button" title="把其他脑图合并到这张图（先预览再应用）">合并</button>
+      <button id="btn-versions" class="tool-btn" type="button" title="历史版本：查看、保存与恢复检查点">版本</button>
+      <span class="tool-sep"></span>
+      <button id="btn-nav-back" class="tool-btn" type="button" title="返回上一视图（Alt+←）" disabled>↩ 返回</button>
+      <button id="btn-focus" class="tool-btn" type="button" title="聚焦选中概念的路径（先选中一个概念）" disabled>◎ 聚焦路径</button>
+      <button id="btn-fold" class="tool-btn" type="button" title="折叠选中概念的下级分支（知识点图折叠所在分组）" disabled>⊟ 折叠</button>
+      <button id="btn-hide-known" class="tool-btn" type="button" title="隐藏已掌握的内容（只隐藏，不改变布局位置）" aria-pressed="false">隐藏已掌握</button>
+      <span class="tool-sep"></span>
+      <button id="btn-relayout" class="tool-btn" type="button" title="重新整理布局（丢弃手动拖动）">重新布局</button>
+      <button id="btn-fit" class="tool-btn" type="button" title="适应画布">适应画布</button>
+      <span class="tool-sep"></span>
+      <button id="btn-zoom-in" class="tool-btn square" type="button" title="放大">+</button>
+      <button id="btn-zoom-out" class="tool-btn square" type="button" title="缩小">−</button>
+    </div>
+    <div id="busy" class="busy hidden"><span class="spinner"></span><span id="busy-text">正在处理…</span></div>
+
+    <!-- 脑图简介页 -->
+    <section id="overview-view" class="overview-page hidden" aria-label="脑图简介">
+      <div class="overview-head">
+        <button id="overview-back" class="btn ghost small" type="button">← 返回画布</button>
+        <div class="overview-head-main">
+          <div class="review-kicker" id="overview-kicker">脑图简介</div>
+          <h2 id="overview-title" class="review-title"></h2>
+          <p id="overview-meta" class="review-meta"></p>
+        </div>
+        <div class="overview-head-actions">
+          <button id="overview-edit" class="btn ghost small" type="button">编辑名称与简介</button>
+          <button id="overview-regenerate" class="btn ghost small" type="button" title="用这张脑图的全部来源资料重新抽取；审阅确认后整图替换当前脑图（可 Ctrl+Z 撤销）">重新生成</button>
+          <button id="overview-import" class="btn primary small" type="button">导入资料到这张图</button>
+          <button id="overview-merge" class="btn ghost small" type="button">合并其他脑图</button>
+        </div>
+      </div>
+      <div class="overview-body">
+        <div class="overview-col">
+          <section class="ov-card">
+            <div class="section-label">简介</div>
+            <p id="overview-desc" class="detail-text" style="margin-top:6px"></p>
+            <div id="overview-stats" class="ov-stats"></div>
+            <div class="ov-history">
+              <span class="section-label">最近操作</span>
+              <button id="overview-undo" class="link-btn" type="button">↶ 撤销</button>
+              <button id="overview-redo" class="link-btn" type="button">↷ 重做</button>
+            </div>
+          </section>
+
+          <section class="ov-card">
+            <div class="section-head">
+              <span class="section-label">图类型与学习者参数</span>
+              <span class="section-actions">
+                <button id="overview-change-type" class="link-btn" type="button">修改类型</button>
+                <button id="overview-edit-learner" class="link-btn" type="button">编辑学习者参数</button>
+              </span>
+            </div>
+            <div id="overview-type-body" class="ov-type-body"></div>
+          </section>
+
+          <section class="ov-card">
+            <div class="section-head">
+              <span class="section-label">已导入的资料（贡献）</span>
+              <span class="count" id="overview-doc-count"></span>
+            </div>
+            <p class="field-hint">移除某份资料的贡献只回收它带来的概念与关系；若概念还被其他资料、用户编辑、保留的关系或小概念引用，会保留并说明原因。</p>
+            <ul id="overview-docs" class="ov-list"></ul>
+          </section>
+        </div>
+        <div class="overview-col">
+          <section class="ov-card">
+            <div class="section-head">
+              <span class="section-label">导入记录</span>
+              <span class="count" id="overview-import-count"></span>
+            </div>
+            <ul id="overview-imports" class="ov-list"></ul>
+          </section>
+          <section class="ov-card" id="overview-versions-card">
+            <div class="section-head">
+              <span class="section-label">历史版本</span>
+              <span class="section-actions">
+                <button id="overview-save-version" class="link-btn" type="button">保存当前版本</button>
+              </span>
+            </div>
+            <p class="field-hint">整图重新生成、合并脑图、合并 / 拆分概念、局部重生成应用、移除资料贡献与恢复版本前都会自动保存检查点（自动检查点保留最近 30 个，手动保存不限）。</p>
+            <ul id="overview-versions" class="ov-list"></ul>
+          </section>
+          <section class="ov-card ov-danger">
+            <div class="section-label">危险操作</div>
+            <p class="field-hint">删除脑图后可在提示条里撤销恢复，也可以重新导入资料。</p>
+            <button id="overview-delete" class="btn ghost danger small" type="button" style="margin-top:8px">删除这张脑图</button>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- 审阅页 -->
+    <section id="review-view" class="review-page hidden" aria-label="审阅抽取结果">
+      <div class="review-head">
+        <div class="review-kicker" id="review-kicker">审阅抽取结果</div>
+        <h2 id="review-title" class="review-title"></h2>
+        <p id="review-meta" class="review-meta"></p>
+      </div>
+      <div id="review-type-info" class="review-type-info hidden"></div>
+      <div id="review-suggestions" class="review-suggestions hidden"></div>
+      <div id="review-warnings" class="review-warnings hidden"></div>
+      <div id="review-error" class="review-error hidden"></div>
+      <div class="review-body">
+        <div class="review-col">
+          <div class="review-col-head"><h3>概念</h3><span id="review-concept-count" class="count"></span></div>
+          <ul id="review-concepts" class="review-list"></ul>
+        </div>
+        <div class="review-col">
+          <div class="review-col-head"><h3>关系</h3><span id="review-relation-count" class="count"></span></div>
+          <ul id="review-relations" class="review-list"></ul>
+        </div>
+      </div>
+      <div class="review-foot">
+        <div id="review-selection" class="review-selection"></div>
+        <div class="review-actions">
+          <button id="review-back" class="btn ghost" type="button">稍后再审</button>
+          <button id="review-discard" class="btn ghost danger" type="button">放弃本次导入</button>
+          <button id="review-resume" class="btn primary hidden" type="button">继续处理</button>
+          <button id="review-retry" class="btn primary hidden" type="button">重新抽取</button>
+          <button id="review-confirm" class="btn primary" type="button">确认入库</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <aside id="detail-panel" class="detail">
+    <button id="detail-back" class="btn ghost small detail-back hidden" type="button" title="返回上一视图（Alt+←）">↩ 返回</button>
+    <div id="detail-empty" class="detail-empty">
+      <div class="detail-empty-kicker">提示</div>
+      <p>点击任意<strong>概念</strong>查看它的解释与语境；点击<strong>连线</strong>展开关系的思维链，若是因果关系，还会高亮整条上游因果路径并逐步推导。</p>
+      <p>按 <kbd>E</kbd> 进入<strong>编辑模式</strong>：双击空白处新建概念，选中概念或关系后可改名、换分组、改关系类型或删除，所有改动都能用 <kbd>Ctrl+Z</kbd> 撤销。选中连线后拖动中点手柄可把直线拽成曲线（双击手柄恢复自动排线）。</p>
+      <p>「相关」关系不画在画布上，点进概念后会在解释里的「相关概念」列出；右上角齿轮可分别设置生成脑图与思维链使用的模型。</p>
+      <p>点画布上方的「✦ AI 助手」：可以问这张图里的概念与关系（只读），也可以直接让 AI 改图（增删概念 / 关系、改名、合并、分组、重新生成…），每条指令都会自动保存版本并可一键撤销。小概念是概念的替身出现节点，像一个小圆点：悬停只显示提示、不会展开名称挡视野；可以像普通节点一样拖动，点击会放大并瞬移到它的主概念。</p>
+      <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 平移视角，拖动空白处或组内空间也能平移，滚轮平滑缩放。</p>
+    </div>
+    <div id="detail-content" class="detail-content hidden"></div>
+    <div id="ai-panel" class="ai-panel hidden" aria-label="AI 助手">
+      <div class="ai-head">
+        <div class="ai-title">✦ AI 助手</div>
+        <div class="ai-head-actions">
+          <button id="ai-new-chat" class="btn ghost small" type="button" title="新建对话">＋ 新对话</button>
+          <button id="ai-close" class="icon-btn" type="button" aria-label="关闭">×</button>
+        </div>
+      </div>
+      <div class="ai-controls">
+        <div id="ai-focus" class="ai-focus hidden"></div>
+        <select id="ai-chat-select" class="input select ai-chat-select" title="历史对话" aria-label="历史对话"></select>
+        <div class="ai-ctrl-row">
+          <span class="ai-ctrl-label">模式</span>
+          <div id="ai-mode" class="seg" role="group" aria-label="对话模式">
+            <button class="seg-btn active" type="button" data-ai-mode="auto" title="自动判断：提问只读，改图才落图">自动</button>
+            <button class="seg-btn" type="button" data-ai-mode="ask" title="只提问，不改图">提问</button>
+            <button class="seg-btn" type="button" data-ai-mode="edit" title="要求 AI 改图（原子操作批）">改图</button>
+          </div>
+        </div>
+        <div class="ai-ctrl-row">
+          <span class="ai-ctrl-label">思考档位</span>
+          <div id="ai-reasoning" class="seg reasoning-seg" role="group" aria-label="思考档位"></div>
+        </div>
+        <label class="check-line ai-preview-toggle"><input type="checkbox" id="ai-preview"> 预览模式（只校验改动，不写入脑图）</label>
+      </div>
+      <div id="ai-messages" class="ai-messages"></div>
+      <div class="ai-foot">
+        <textarea id="ai-input" class="textarea ai-input" rows="2" maxlength="4000" placeholder="问点什么，或直接说要怎么改图，例如：把「工作记忆」改名为「短时记忆」；添加概念「容量限制」到「基础」分组…（Ctrl+Enter 发送）"></textarea>
+        <div class="ai-foot-row">
+          <span id="ai-hint" class="field-hint">提问只读；改图会直接落图并自动保存版本，可一键撤销。</span>
+          <button id="ai-send" class="btn primary small" type="button">发送</button>
+        </div>
+      </div>
+    </div>
+    <div id="preview-panel" class="preview-panel hidden" aria-label="变更预览"></div>
+  </aside>
+</div>
+
+<!-- 导入弹窗 -->
+<div id="import-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="import-title">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 id="import-title">导入资料</h2>
+      <button id="modal-close" class="icon-btn" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <label class="field">
+        <span class="field-label">标题（可选）</span>
+        <input id="import-name" class="input" type="text" maxlength="80" placeholder="留空则自动取文件名或首行">
+      </label>
+      <div class="field">
+        <span class="field-label">上传文件</span>
+        <input id="import-file" class="file-input" type="file" accept=".txt,.md,.markdown,.docx,.png,.jpg,.jpeg">
+        <p class="field-hint">支持 .txt、.md、.docx 文档（≤ 3 MB）与 .png、.jpg 图片（≤ 10 MB）；图片会先自动识别其中的文字，再按所选类型抽取。</p>
+      </div>
+      <div class="divider"><span>或者粘贴文本</span></div>
+      <label class="field">
+        <span class="field-label sr-only" for="import-text">粘贴文本</span>
+        <textarea id="import-text" class="textarea" rows="6" placeholder="把一篇文章或笔记粘贴到这里……"></textarea>
+      </label>
+      <label class="field">
+        <span class="field-label">附加提示词（可选）</span>
+        <textarea id="import-prompt" class="textarea prompt-input" rows="2" maxlength="2000" placeholder="例如：只抽取与化学平衡相关的概念；概念名不超过 6 个字；多建层级分支，线不要重叠…"></textarea>
+        <p class="field-hint">会附加到 AI 的抽取要求里，影响概念粒度、命名与关系组织；留空按默认规则抽取。</p>
+      </label>
+
+      <div class="field dest-field">
+        <span class="field-label">这份资料要导入到哪张脑图？</span>
+        <div class="dest-options">
+          <label class="dest-option"><input type="radio" name="import-dest" id="import-dest-existing" value="existing"> 现有脑图
+            <select id="import-map-select" class="input select"></select>
+          </label>
+          <label class="dest-option"><input type="radio" name="import-dest" id="import-dest-new" value="new"> 新建脑图
+            <input id="import-new-map-title" class="input" type="text" maxlength="80" placeholder="新脑图的标题，例如「化学 · 必修一」">
+            <select id="import-folder-select" class="input select"></select>
+          </label>
+        </div>
+        <p class="field-hint">先抽取成提案，你在审阅页确认后才会写入目标脑图；可以在审阅页取消勾选或整份放弃。</p>
+      </div>
+
+      <!-- 第一步：资料类型识别与确认（未确认不会启动生成） -->
+      <div id="import-classify" class="classify-box hidden">
+        <div class="section-head">
+          <span class="field-label">资料类型</span>
+          <span class="section-actions"><span id="import-classify-note" class="field-hint"></span></span>
+        </div>
+        <div id="import-type-options" class="classify-options"></div>
+        <div id="import-type-evidence" class="evidence-list"></div>
+        <p id="import-type-locked-note" class="field-hint hidden"></p>
+        <div class="reasoning-field">
+          <span class="field-label">思考档位</span>
+          <div id="import-reasoning" class="seg reasoning-seg" role="group" aria-label="思考档位"></div>
+          <p class="field-hint">档位越高思考越充分，速度更慢、费用更高；默认关闭，灰掉的档位表示当前模型不支持。</p>
+        </div>
+      </div>
+
+      <!-- 第二步：学习者参数（决定图的深度与表达） -->
+      <div id="import-learner" class="classify-box hidden">
+        <span class="field-label">学习者参数</span>
+        <p class="field-hint">决定图展开到哪里、讲到多深。问题图必须填写「已有知识」。</p>
+        <div class="learner-grid">
+          <label class="field learner-wide">
+            <span class="field-label">已有知识 <em id="import-known-required" class="hidden">（问题类型必填）</em></span>
+            <textarea id="import-known" class="textarea" rows="2" maxlength="600" placeholder="例如：只学过一元一次方程，没接触过坐标系"></textarea>
+          </label>
+          <label class="field"><span class="field-label">目标理解程度</span><select id="import-goal" class="input select"></select></label>
+          <label class="field"><span class="field-label">期望详细程度</span><select id="import-detail" class="input select"></select></label>
+          <label class="field"><span class="field-label">学段</span><select id="import-stage" class="input select"></select></label>
+          <label class="field learner-wide"><span class="field-label">允许使用的方法（可选）</span>
+            <input id="import-methods" class="input" type="text" maxlength="400" placeholder="例如：只用初等代数，不使用微积分"></label>
+        </div>
+      </div>
+
+      <!-- 高级：规模与费用上限（达到上限会暂停，不静默截断） -->
+      <details id="import-advanced" class="classify-box hidden">
+        <summary>高级：规模与费用上限</summary>
+        <div class="learner-grid" style="margin-top:8px">
+          <label class="field"><span class="field-label">最多节点数</span><input id="import-max-nodes" class="input" type="number" min="1" max="500" step="1"></label>
+          <label class="field"><span class="field-label">费用上限（元）</span><input id="import-max-cost" class="input" type="number" min="0.01" max="1000" step="0.1"></label>
+        </div>
+        <p class="field-hint">达到上限会暂停并让你选择追加额度或提前结束，不会悄悄截断结果。</p>
+      </details>
+      <p id="import-error" class="form-error hidden"></p>
+    </div>
+    <div class="modal-foot">
+      <button id="import-cancel" class="btn ghost" type="button">取消</button>
+      <button id="import-submit" class="btn primary" type="button">识别类型</button>
+    </div>
+  </div>
+</div>
+
+<!-- 导入进度 -->
+<div id="progress-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="progress-title">
+  <div class="modal-card progress-card">
+    <div class="modal-head">
+      <h2 id="progress-title">整理脑图</h2>
+      <button id="progress-close" class="icon-btn" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="progress-doc">
+        <div id="progress-doc-title" class="progress-doc-title"></div>
+        <div id="progress-doc-meta" class="muted"></div>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-track"><div id="progress-bar" class="progress-fill"></div></div>
+        <div class="progress-row"><span id="progress-stage">准备中…</span><span id="progress-count" class="mono"></span></div>
+      </div>
+      <div id="progress-error" class="form-error hidden"></div>
+      <div id="progress-pause" class="pause-box hidden"></div>
+      <p id="progress-note" class="field-hint"></p>
+    </div>
+    <div class="modal-foot progress-foot">
+      <button id="progress-discard" class="btn ghost danger hidden" type="button">放弃本次导入</button>
+      <span class="flex-spacer"></span>
+      <button id="progress-hide" class="btn ghost" type="button">收起</button>
+      <button id="progress-add-cost" class="btn ghost hidden" type="button">追加费用额度</button>
+      <button id="progress-add-nodes" class="btn ghost hidden" type="button">追加节点额度</button>
+      <button id="progress-stop" class="btn ghost hidden" type="button">提前结束并审阅</button>
+      <button id="progress-confirm-type" class="btn primary hidden" type="button">确认图类型</button>
+      <button id="progress-retry" class="btn ghost hidden" type="button">重新抽取</button>
+      <button id="progress-resume" class="btn primary hidden" type="button">继续处理</button>
+      <button id="progress-review" class="btn primary hidden" type="button">去审阅</button>
+    </div>
+  </div>
+</div>
+
+<!-- 合并脑图 -->
+<div id="merge-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="merge-title">
+  <div class="modal-card merge-card">
+    <div class="modal-head">
+      <h2 id="merge-title">合并脑图</h2>
+      <button id="merge-close" class="icon-btn" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <p id="merge-target-line" class="muted"></p>
+      <div class="field">
+        <span class="field-label">选择要合并进来的其他脑图（可多选）</span>
+        <ul id="merge-sources" class="merge-sources"></ul>
+      </div>
+      <label class="check-line"><input type="checkbox" id="merge-use-ai" checked> 让 AI 推荐语义相同但写法不同的概念对（结果只作为可勾选候选）</label>
+      <div class="merge-preview-head">
+        <button id="merge-preview-btn" class="btn primary small" type="button">生成合并预览</button>
+        <span id="merge-preview-note" class="field-hint">先预览影响范围，再决定要合并哪些候选；默认全部不合并。</span>
+      </div>
+      <div id="merge-result" class="merge-result hidden"></div>
+    </div>
+    <div class="modal-foot">
+      <button id="merge-cancel" class="btn ghost" type="button">关闭</button>
+      <button id="merge-apply-btn" class="btn primary" type="button" disabled>应用合并</button>
+    </div>
+  </div>
+</div>
+
+<!-- 文档库 -->
+<div id="doclib-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="doclib-title">
+  <div class="modal-card doclib-card">
+    <div class="modal-head">
+      <h2 id="doclib-title">文档库</h2>
+      <button id="doclib-close" class="icon-btn" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="doclib-tabs" id="doclib-tabs">
+      <button class="doclib-tab active" type="button" data-doc-filter="all">全部</button>
+      <button class="doclib-tab" type="button" data-doc-filter="in">已入库</button>
+      <button class="doclib-tab" type="button" data-doc-filter="pending">未入库 / 待处理</button>
+    </div>
+    <div class="doclib-body">
+      <div class="doclib-list-wrap">
+        <ul id="doclib-list" class="doclib-list"></ul>
+        <div id="doclib-empty" class="side-empty hidden">还没有任何资料。</div>
+      </div>
+      <div id="doclib-detail" class="doclib-detail">
+        <div class="doclib-placeholder muted">点击左侧一份资料，查看它入库到了哪些脑图、全部导入记录，或把同一份资料再导入另一张脑图。</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 通用确认 / 输入弹窗 -->
+<div id="dialog-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+  <div class="modal-card dialog-card">
+    <div class="modal-head">
+      <h2 id="dialog-title"></h2>
+      <button id="dialog-x" class="icon-btn" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <div id="dialog-body" class="dialog-body"></div>
+      <div id="dialog-fields" class="dialog-fields"></div>
+      <p id="dialog-error" class="form-error hidden"></p>
+    </div>
+    <div class="modal-foot">
+      <button id="dialog-cancel" class="btn ghost" type="button">取消</button>
+      <button id="dialog-confirm" class="btn primary" type="button">确认</button>
+    </div>
+  </div>
+</div>
+
+<!-- 设置：模型 -->
+<div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+  <div class="modal-card settings-card">
+    <div class="modal-head">
+      <h2 id="settings-title">设置</h2>
+      <button id="settings-close" class="icon-btn" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="settings-tabs"><span class="settings-tab active">模型设置</span></div>
+      <p id="settings-mode-note" class="field-hint"></p>
+      <label class="field">
+        <span class="field-label">接口地址（OpenAI 兼容 Base URL）</span>
+        <input id="settings-base-url" class="input" type="text" placeholder="https://api.deepseek.com" autocomplete="off" spellcheck="false">
+      </label>
+      <label class="field">
+        <span class="field-label">生成脑图模型</span>
+        <input id="settings-model" class="input" type="text" placeholder="用于抽取概念关系与合并建议" autocomplete="off" spellcheck="false">
+        <span class="field-hint">导入资料抽取概念/关系、合并脑图的语义建议使用这个模型。</span>
+      </label>
+      <label class="field">
+        <span class="field-label">思维链 / 因果推导模型</span>
+        <input id="settings-chain-model" class="input" type="text" placeholder="例如 deepseek/deepseek-v4.1-flash-1214-discount" autocomplete="off" spellcheck="false">
+        <span class="field-hint">点击关系时展开的思维链与因果推导使用这个模型；可以与生成脑图分开设置。</span>
+      </label>
+      <label class="field">
+        <span class="field-label">API Key</span>
+        <input id="settings-api-key" class="input" type="password" placeholder="留空表示不修改已保存的 Key" autocomplete="new-password">
+        <span class="field-hint" id="settings-key-hint"></span>
+      </label>
+      <p class="field-hint">保存会写入项目根目录的 .env，立即生效，无需重启服务。</p>
+      <p id="settings-error" class="form-error hidden"></p>
+    </div>
+    <div class="modal-foot">
+      <button id="settings-cancel" class="btn ghost" type="button">取消</button>
+      <button id="settings-save" class="btn primary" type="button">保存设置</button>
+    </div>
+  </div>
+</div>
+
+<!-- 连线弧度拖拽手柄 -->
+<div id="curve-handle" class="curve-handle hidden" role="slider" aria-label="拖动调整连线弧度" title="拖动调整连线弧度；双击恢复自动排线"></div>
+
+<div id="toast" class="toast hidden" role="status"></div>
+<script src="/static/vendor/katex/katex.min.js"></script>
+<script src="/static/vendor/katex/auto-render.min.js"></script>
+<script src="/static/vendor/cytoscape.min.js"></script>
+<script src="/static/layout.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

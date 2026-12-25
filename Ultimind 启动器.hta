@@ -1,0 +1,316 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<title>Ultimind 启动器</title>
+<HTA:APPLICATION
+  ID="UltimindLauncher"
+  APPLICATIONNAME="Ultimind 启动器"
+  BORDER="thin"
+  CAPTION="yes"
+  MAXIMIZEBUTTON="no"
+  MINIMIZEBUTTON="yes"
+  SCROLL="no"
+  SINGLEINSTANCE="yes"
+  WINDOWSTATE="normal"
+  INNERBORDER="no"
+  CONTEXTMENU="no"
+  SELECTION="no"
+  SHOWINTASKBAR="yes"
+/>
+<style>
+  html, body { width: 600px; height: 636px; margin: 0; padding: 0; overflow: hidden; }
+  body {
+    font-family: "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: #f6f4ee; color: #22262e; font-size: 13px; line-height: 1.6;
+    border-top: 4px solid #2f4e8f;
+  }
+  .wrap { padding: 16px 20px 12px; box-sizing: border-box; height: 632px; position: relative; }
+  .head { display: flex; align-items: center; margin-bottom: 14px; }
+  .logo {
+    width: 40px; height: 40px; border-radius: 11px; background: #2f4e8f; color: #fff;
+    font-size: 21px; font-weight: 700; text-align: center; line-height: 40px; margin-right: 12px;
+    font-family: Georgia, "Times New Roman", serif;
+  }
+  .title { font-size: 17px; font-weight: 700; letter-spacing: .02em; }
+  .sub { font-size: 12px; color: #6b7280; margin-top: 1px; }
+  .card {
+    background: #fffdf9; border: 1px solid #e4dfd3; border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(34, 38, 46, .06);
+  }
+  .status-card { padding: 14px 16px; margin-bottom: 14px; }
+  .status-row { display: flex; align-items: center; }
+  .dot {
+    width: 11px; height: 11px; border-radius: 50%; background: #c3c8d0; margin-right: 10px;
+    box-shadow: 0 0 0 3px rgba(195, 200, 208, .25); flex: none;
+  }
+  .dot.on { background: #2e9e5b; box-shadow: 0 0 0 3px rgba(46, 158, 91, .18); }
+  .dot.off { background: #c3c8d0; box-shadow: 0 0 0 3px rgba(195, 200, 208, .25); }
+  .dot.busy { background: #d98a1f; box-shadow: 0 0 0 3px rgba(217, 138, 31, .2); }
+  .status-main { font-size: 15px; font-weight: 700; flex: 1; }
+  .status-detail { font-size: 12px; color: #6b7280; margin-top: 6px; word-break: break-all; }
+  .actions { display: flex; margin-bottom: 10px; }
+  .actions .btn { flex: 1; margin-right: 8px; }
+  .actions .btn:last-child { margin-right: 0; }
+  .btn {
+    height: 36px; padding: 0 14px; border-radius: 9px; border: 1px solid #d8d2c4;
+    background: #fffdf9; color: #22262e; font-size: 13px; font-weight: 600; cursor: pointer;
+    font-family: inherit; outline: none;
+  }
+  .btn:hover { background: #f1ede3; }
+  .btn:active { background: #e8e2d4; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn.primary { background: #2f4e8f; border-color: #2f4e8f; color: #fff; }
+  .btn.primary:hover { background: #223c73; }
+  .btn.danger { color: #a33636; border-color: #e3c4c4; }
+  .btn.danger:hover { background: #fbeeee; }
+  .btn.small { height: 30px; padding: 0 12px; font-size: 12px; flex: none; }
+  .check { display: block; font-size: 12px; color: #4b5563; margin: 0 2px 12px; cursor: pointer; }
+  .check input { vertical-align: -2px; margin-right: 5px; }
+  .log-card { padding: 10px 12px 12px; }
+  .log-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 600; color: #4b5563; margin-bottom: 6px; }
+  .link-btn { border: none; background: transparent; color: #2f4e8f; font-size: 12px; cursor: pointer; font-family: inherit; padding: 2px 6px; border-radius: 6px; }
+  .link-btn:hover { background: #e9eef8; }
+  #log-box {
+    width: 100%; height: 196px; box-sizing: border-box; resize: none; border: 1px solid #e4dfd3; border-radius: 8px;
+    background: #fbfaf6; color: #3b4250; font-family: Consolas, "Courier New", monospace; font-size: 11.5px;
+    line-height: 1.55; padding: 8px 9px; overflow-y: auto; outline: none; white-space: pre;
+  }
+  .msg {
+    min-height: 22px; margin-top: 10px; padding: 7px 11px; border-radius: 8px; font-size: 12.5px;
+    word-break: break-all; display: none;
+  }
+  .msg.ok { display: block; background: #eaf5ee; color: #1f6b3e; border: 1px solid #c5e3d0; }
+  .msg.err { display: block; background: #fbeeee; color: #8f2f2f; border: 1px solid #ecc9c9; }
+  .foot { position: absolute; left: 20px; right: 20px; bottom: 10px; font-size: 11px; color: #8a8f99; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div class="logo">U</div>
+    <div>
+      <div class="title">Ultimind 启动器</div>
+      <div class="sub">本地服务 · <span id="addr">http://127.0.0.1:8765</span></div>
+    </div>
+  </div>
+
+  <div class="card status-card">
+    <div class="status-row">
+      <span id="dot" class="dot off"></span>
+      <span id="status-main" class="status-main">正在检测…</span>
+      <button id="btn-open" class="btn primary small" type="button">打开界面</button>
+    </div>
+    <div id="status-detail" class="status-detail">—</div>
+  </div>
+
+  <div class="actions">
+    <button id="btn-start" class="btn" type="button">▶ 启动服务</button>
+    <button id="btn-restart" class="btn" type="button">⟳ 重启服务</button>
+    <button id="btn-stop" class="btn danger" type="button">■ 停止服务</button>
+  </div>
+  <label class="check"><input type="checkbox" id="chk-open" checked="checked"> 启动 / 重启成功后自动用浏览器打开界面</label>
+
+  <div class="card log-card">
+    <div class="log-head"><span>服务日志（data/launcher.log）</span><button id="btn-refresh-log" class="link-btn" type="button">刷新日志</button></div>
+    <textarea id="log-box" readonly="readonly"></textarea>
+  </div>
+
+  <div id="msg" class="msg"></div>
+  <div class="foot">数据保存在 data/ultimind.db · 关闭本窗口不会停止服务 · 首次启动约需数秒</div>
+</div>
+
+<script language="JScript">
+var PORT = 8765;
+var BASE = "http://127.0.0.1:" + PORT;
+var fso = new ActiveXObject("Scripting.FileSystemObject");
+var shell = new ActiveXObject("WScript.Shell");
+
+function $(id) { return document.getElementById(id); }
+
+function on(el, ev, fn) {
+  if (el.addEventListener) el.addEventListener(ev, fn, false);
+  else el.attachEvent("on" + ev, fn);
+}
+
+// 项目根目录：优先从本 HTA 所在位置推导，失败时退回默认路径
+function deriveRoot() {
+  try {
+    var href = decodeURIComponent(location.href);
+    href = href.replace(/^file:\/{2,3}/i, "").replace(/\//g, "\\");
+    var dir = href.substring(0, href.lastIndexOf("\\"));
+    if (fso.FolderExists(dir + "\\scripts")) return dir;
+  } catch (e) {}
+  return "C:\\Users\\Admin\\WorkBuddy\\2026-12-21-09-51-39\\ultimind";
+}
+
+function toWsl(p) {
+  var s = p.replace(/\\/g, "/");
+  var m = /^([A-Za-z]):\/(.*)$/.exec(s);
+  if (m) return "/mnt/" + m[1].toLowerCase() + "/" + m[2];
+  return s;
+}
+
+var ROOT_WIN = deriveRoot();
+var ROOT_WSL = toWsl(ROOT_WIN);
+var LAUNCHER = ROOT_WSL + "/scripts/launcher.sh";
+var RESULT_WIN = ROOT_WIN + "\\data\\launcher-state.txt";
+var LOG_WIN = ROOT_WIN + "\\data\\launcher.log";
+
+var busy = false;
+var busyAction = "";
+var busyStart = 0;
+var busyTimer = null;
+
+function readUtf8(path) {
+  try {
+    var s = new ActiveXObject("ADODB.Stream");
+    s.Type = 2;
+    s.Charset = "utf-8";
+    s.Open();
+    s.LoadFromFile(path);
+    var t = s.ReadText();
+    s.Close();
+    return t;
+  } catch (e) { return ""; }
+}
+
+function esc(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function setDot(cls) { $("dot").className = "dot " + cls; }
+
+function setButtonsDisabled(dis) {
+  $("btn-start").disabled = dis;
+  $("btn-restart").disabled = dis;
+  $("btn-stop").disabled = dis;
+  $("btn-open").disabled = false;
+}
+
+function showMsg(kind, text) {
+  var el = $("msg");
+  if (!text) { el.className = "msg"; el.innerHTML = ""; return; }
+  el.className = "msg " + kind;
+  el.innerHTML = esc(text).replace(/\n/g, "<br>");
+}
+
+function refreshLog() {
+  var box = $("log-box");
+  if (!fso.FileExists(LOG_WIN)) { box.value = "（还没有日志：点「启动服务」后这里会显示输出）"; return; }
+  var txt = readUtf8(LOG_WIN).replace(/\r/g, "");
+  var lines = txt.split("\n");
+  while (lines.length && lines[lines.length - 1] === "") lines.pop();
+  if (lines.length > 60) lines = lines.slice(lines.length - 60);
+  box.value = lines.join("\n");
+  box.scrollTop = box.scrollHeight;
+}
+
+function refreshStatus() {
+  if (busy) return;
+  var xhr = new ActiveXObject("Microsoft.XMLHTTP");
+  var done = false;
+  function finish(ok) {
+    if (done) return;
+    done = true;
+    if (busy) return;
+    var st = null;
+    if (ok) { try { st = JSON.parse(xhr.responseText); } catch (e) { st = null; } }
+    if (st) {
+      setDot("on");
+      $("status-main").innerHTML = "运行中";
+      var mode = st.mode === "mock" ? "演示模式" : "本地 · 已连接模型";
+      var models = "生成 " + (st.model || "—");
+      if (st.chain_model && st.chain_model !== st.model) models += " · 思维链 " + st.chain_model;
+      var extra = st.key_configured ? "" : "（尚未配置 API Key，可在界面右上角齿轮里填写）";
+      $("status-detail").innerHTML = esc(mode + " · " + models + extra);
+    } else {
+      setDot("off");
+      $("status-main").innerHTML = "未运行";
+      $("status-detail").innerHTML = "点击「启动服务」即可在 WSL 中启动（首次约需数秒），随后点「打开界面」。";
+    }
+  }
+  try {
+    xhr.open("GET", BASE + "/api/status?ts=" + (new Date().getTime()), true);
+    xhr.onreadystatechange = function () { if (xhr.readyState === 4) finish(xhr.status === 200); };
+    xhr.send();
+    setTimeout(function () { finish(false); }, 2500);
+  } catch (e) { finish(false); }
+}
+
+function openUi() {
+  try { shell.Run(BASE, 1, false); } catch (e) { showMsg("err", "无法打开浏览器：" + e.message); }
+}
+
+function checkResult() {
+  if (!busy) return;
+  if (new Date().getTime() - busyStart > 45000) {
+    clearInterval(busyTimer);
+    busy = false;
+    setButtonsDisabled(false);
+    showMsg("err", "操作超时（45 秒没有结果），请点「刷新日志」查看原因。");
+    refreshStatus();
+    return;
+  }
+  if (!fso.FileExists(RESULT_WIN)) return;
+  var txt = readUtf8(RESULT_WIN).replace(/\r/g, "");
+  if (!txt) return;
+  var parts = txt.split("\n");
+  var ts = parseInt(parts[0], 10);
+  if (!ts || ts < busyStart - 1500) return;
+  clearInterval(busyTimer);
+  busy = false;
+  setButtonsDisabled(false);
+  var kind = parts[1] || "ok";
+  var msg = parts.slice(2).join("\n").replace(/\s+$/, "");
+  showMsg(kind, msg);
+  var act = busyAction;
+  refreshStatus();
+  refreshLog();
+  if (kind === "ok" && (act === "start" || act === "restart") && $("chk-open").checked) {
+    setTimeout(openUi, 700);
+  }
+}
+
+function runAction(action, label) {
+  if (busy) return;
+  busy = true;
+  busyAction = action;
+  busyStart = new Date().getTime();
+  setButtonsDisabled(true);
+  showMsg("", "");
+  setDot("busy");
+  $("status-main").innerHTML = "正在" + label + "…";
+  $("status-detail").innerHTML = "请稍候，正在通过 WSL 操作服务（通常 3~10 秒）。";
+  try { fso.DeleteFile(RESULT_WIN, true); } catch (e) {}
+  var cmd = 'wsl.exe -- bash "' + LAUNCHER + '" ' + action;
+  try {
+    shell.Run(cmd, 0, false);
+  } catch (e) {
+    busy = false;
+    setButtonsDisabled(false);
+    showMsg("err", "无法调用 WSL：" + e.message);
+    refreshStatus();
+    return;
+  }
+  busyTimer = setInterval(checkResult, 500);
+}
+
+function init() {
+  try { window.resizeTo(620, 678); } catch (e) {}
+  $("addr").innerHTML = BASE;
+  on($("btn-start"), "click", function () { runAction("start", "启动"); });
+  on($("btn-restart"), "click", function () { runAction("restart", "重启"); });
+  on($("btn-stop"), "click", function () { runAction("stop", "停止"); });
+  on($("btn-open"), "click", function () { openUi(); });
+  on($("btn-refresh-log"), "click", function () { refreshLog(); });
+  refreshLog();
+  refreshStatus();
+  setInterval(function () { refreshStatus(); }, 4000);
+}
+
+on(window, "load", init);
+</script>
+</body>
+</html>
